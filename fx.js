@@ -125,8 +125,7 @@
       if (current) current.fadeOut(0.35);
       current = next;
     }
-    if (THREE.GLTFLoader) {
-      new THREE.GLTFLoader().load('assets/models/robot.glb', function (gltf) {
+    function onRobot(gltf) {
         robot = gltf.scene;
         robot.scale.setScalar(0.55);
         robot.traverse(function (o) { if (o.isMesh) o.frustumCulled = false; });
@@ -136,7 +135,21 @@
         var w = wantMove; wantMove = null; playMove(w);
         root.classList.add('has-robot');
         if (!running) frame(clock);
-      });
+    }
+    if (THREE.GLTFLoader) {
+      var loader = new THREE.GLTFLoader();
+      // the packed .js copy is for hosts that will not serve .glb files
+      var fromPacked = function () {
+        var tag = document.createElement('script');
+        tag.src = 'assets/models/robot-glb.js';
+        tag.onload = function () {
+          var bin = atob(window.ROBOT_GLB_B64 || ''), buf = new Uint8Array(bin.length);
+          for (var b = 0; b < bin.length; b++) buf[b] = bin.charCodeAt(b);
+          loader.parse(buf.buffer, '', onRobot, function () {});
+        };
+        document.head.appendChild(tag);
+      };
+      loader.load('assets/models/robot.glb', onRobot, undefined, fromPacked);
     }
 
     // which move the robot does in each part of the page
