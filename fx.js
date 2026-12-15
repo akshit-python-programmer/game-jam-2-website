@@ -1,6 +1,7 @@
 /* Game Jam 2.0: visual effects and sound.
    - Three.js voxel world behind the whole page; the camera flies through it as you scroll,
      with a CC0 robot guide (RobotExpressive by Tomas Laulhe) doing a move per section
+     and CC0 arcade machines from Kenney's Mini Arcade kit floating along the way
    - 3D scroll-in for content, cards that tilt toward the cursor
    - decrypting section titles, spotlight cards, pixel click sparks
    - arcade sounds (made with ElevenLabs), off until the visitor turns them on
@@ -113,6 +114,7 @@
     var glow = new THREE.Mesh(new THREE.CircleGeometry(1.9, 6), new THREE.MeshBasicMaterial({ color: 0x2EF2E0, transparent: true, opacity: 0.18 }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = -0.4;
     guide.add(pad); guide.add(padRim); guide.add(glow);
+    guide.visible = false;            // shown once the robot has loaded
     scene.add(guide);
 
     var mixer = null, actions = {}, current = null, robot = null;
@@ -133,6 +135,7 @@
         mixer = new THREE.AnimationMixer(robot);
         gltf.animations.forEach(function (clip) { actions[clip.name] = mixer.clipAction(clip); });
         var w = wantMove; wantMove = null; playMove(w);
+        guide.visible = true;
         root.classList.add('has-robot');
         if (!running) frame(clock);
     }
@@ -150,6 +153,73 @@
         document.head.appendChild(tag);
       };
       loader.load('assets/models/robot.glb', onRobot, undefined, fromPacked);
+    }
+
+    // arcade machines on floating pads along the flight path (Kenney Mini Arcade, CC0)
+    var props = [
+      ['arcade-machine', -1], ['claw-machine', 1], ['pinball', -1], ['dance-machine', 1], ['character-gamer', -1],
+      ['air-hockey', 1], ['basketball-game', -1], ['prize-wheel', 1], ['vending-machine', -1], ['arcade-machine', 1]
+    ];
+    var propGroups = [];
+    var padGeo = new THREE.CylinderGeometry(1.7, 1.3, 0.35, 6);
+    var padEdges = new THREE.EdgesGeometry(padGeo);
+    var padMat = new THREE.MeshLambertMaterial({ color: 0x2A1B5C });
+    props.forEach(function (pr, i) {
+      var g = new THREE.Group();
+      var z = 0 - i * 8.6;
+      var p = (12 - z) / 90;
+      var cy = 3.6 + Math.sin(Math.max(0, Math.min(1, p)) * Math.PI) * 4.5;
+      g.userData = { side: pr[1], z: z, y: cy - 1.6, phase: i * 1.7, name: pr[0] };
+      var padMesh = new THREE.Mesh(padGeo, padMat);
+      padMesh.position.y = -0.18;
+      var rim = new THREE.LineSegments(padEdges, new THREE.LineBasicMaterial({ color: [0xFF3D81, 0x2EF2E0, 0xFFD23F][i % 3] }));
+      rim.position.y = -0.18;
+      g.add(padMesh); g.add(rim);
+      scene.add(g);
+      propGroups.push(g);
+    });
+    function placeProps(t, camX) {
+      var spread = narrow ? 4.6 : 7.5;
+      propGroups.forEach(function (g) {
+        var u = g.userData;
+        g.position.set(u.side * spread, u.y + Math.sin(t * 1.1 + u.phase) * 0.25, u.z);
+        g.rotation.y = t * 0.35 * u.side + u.phase;
+      });
+    }
+    var modelCache = {};
+    function addModel(name, gltf) {
+      var obj = gltf.scene;
+      obj.scale.setScalar(2.1);
+      obj.traverse(function (o) { if (o.isMesh) { o.frustumCulled = false; if (o.material) o.material.side = THREE.DoubleSide; } });
+      propGroups.forEach(function (g) {
+        if (g.userData.name !== name || g.userData.model) return;
+        var m = g.userData.model = (g.children.length > 2 ? obj.clone() : obj.clone());
+        g.add(m);
+      });
+      if (!running) frame(clock, 0);
+    }
+    if (THREE.GLTFLoader) {
+      var arcadeLoader = new THREE.GLTFLoader();
+      var names = props.map(function (p) { return p[0]; }).filter(function (n, i, a) { return a.indexOf(n) === i; });
+      var packedTried = false;
+      var fromPackedArcade = function () {
+        if (packedTried) return; packedTried = true;
+        var tag = document.createElement('script');
+        tag.src = 'assets/models/arcade-glb.js';
+        tag.onload = function () {
+          var pack = window.ARCADE_GLB_B64 || {};
+          names.forEach(function (n) {
+            if (modelCache[n] || !pack[n]) return;
+            var bin = atob(pack[n]), buf = new Uint8Array(bin.length);
+            for (var b = 0; b < bin.length; b++) buf[b] = bin.charCodeAt(b);
+            arcadeLoader.parse(buf.buffer, 'assets/models/arcade/', function (gltf) { modelCache[n] = 1; addModel(n, gltf); }, function () {});
+          });
+        };
+        document.head.appendChild(tag);
+      };
+      names.forEach(function (n) {
+        arcadeLoader.load('assets/models/arcade/' + n + '.glb', function (gltf) { modelCache[n] = 1; addModel(n, gltf); }, undefined, fromPackedArcade);
+      });
     }
 
     // which move the robot does in each part of the page
@@ -237,6 +307,7 @@
       guide.position.set(camX + side, camY - (narrow ? 4.6 : 2.7) + Math.sin(t * 1.6) * 0.18, camZ - ahead);
       guide.rotation.y = -0.45 + Math.sin(t * 0.5) * 0.12 + pointer.x * 0.6;
       guide.scale.setScalar(narrow ? 0.8 : 1);
+      placeProps(t, camX);
       if (mixer && dt) mixer.update(dt);
 
       renderer.render(scene, camera);
@@ -462,6 +533,7 @@
 
   function start() {
     try { world(); } catch (e) { /* the CSS scene stays as the fallback */ }
+    if (!root.classList.contains('has-world')) root.classList.add('no-world');
     depth();
     decryptTitles();
     spotlights();

@@ -1029,7 +1029,9 @@ html[data-motion="off"] *::after {
   .has-world .hero::before { background: linear-gradient(90deg, rgba(18, 10, 42, 0.78) 0%, rgba(18, 10, 42, 0.45) 50%, transparent 75%); }
 }
 .has-world .hero .floor, .has-world .hero .hills, .has-world .hero .stars { display: none; }
-.has-world.has-robot .hero-art { visibility: hidden; }
+/* the pixel jar only appears if the 3D world can't run */
+.hero-art { visibility: hidden; }
+.no-world .hero-art { visibility: visible; }
 .has-world .overworld { background-color: rgba(18, 10, 42, 0.62); }
 .has-world .section { background: rgba(18, 10, 42, 0.74); }
 .has-world .section--tint { background: rgba(28, 17, 64, 0.8); }

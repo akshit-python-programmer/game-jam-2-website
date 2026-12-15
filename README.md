@@ -13,6 +13,8 @@ No build step: upload the folder to any static host.
 | `app.js` | Pixel art, live schedule ("You are here"), deadline countdown, day tabs |
 | `fx.js` | Three.js 3D world behind the page (camera flies as you scroll), robot guide, 3D scroll-in, card tilt, click sparks, sound effects |
 | `assets/models/robot.glb` | RobotExpressive by Tomás Laulhé (Quaternius), CC0 |
+| `assets/models/arcade/` | Kenney Mini Arcade models (kenney.nl), CC0 |
+| `assets/models/*-glb.js` | The same models packed as .js, for hosts that don't serve .glb |
 | `assets/sfx/` | Arcade sound effects made with ElevenLabs |
 | `assets/` | Favicon; put the official logos and guest photo here |
 
