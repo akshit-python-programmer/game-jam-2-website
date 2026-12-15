@@ -1283,3 +1283,14 @@ kbd {
 .need-list input:checked + .check-box::after { transform: rotate(45deg) scale(1); }
 .need-list input:focus-visible + .check-box { outline: 3px solid var(--edge); outline-offset: 3px; }
 .need-list .is-done .check-text { text-decoration: line-through 3px var(--pink-deep); }
+
+/* ---------- Anime.js motion (motion.js) ---------- */
+.title-intro .hero-title { opacity: 0; animation: title-safety 0s 2.5s forwards; }
+@keyframes title-safety { to { opacity: 1; } }
+.hero-title .ch { display: inline-block; font-style: normal; font-weight: inherit; }
+.hero-title .title-art > span { display: block; }
+.hero-title:has(.ch) { cursor: default; }
+.stat-bar i { transform-origin: 50% 100%; }
+.check-head { position: relative; }
+.confetti { position: absolute; left: 50%; top: 0.6rem; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.confetti i { position: absolute; width: 8px; height: 8px; opacity: 0; border: 1px solid var(--edge); }

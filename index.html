@@ -20,10 +20,14 @@
       // animation follows the visitor's own "reduce motion" device setting
       var m = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on';
       document.documentElement.setAttribute('data-motion', m);
+      // hold the title back until the Anime.js intro takes it (CSS shows it anyway after 2.5s)
+      if (m === 'on') document.documentElement.classList.add('title-intro');
     })();
   </script>
   <script src="config.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="vendor/anime.umd.min.js" defer></script>
+  <script src="motion.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" defer></script>
   <script src="fx.js" defer></script>
