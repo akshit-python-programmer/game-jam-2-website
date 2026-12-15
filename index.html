@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Game Jam 2.0 | Institution Innovation Council, VIT-IST</title>
-  <meta name="claude:search" content="Event website for Game Jam 2.0, a two-day student game development competition with an AI tools workshop. Visitors read the schedule laid out as a pixel-art level map with a deadline countdown, the rules and judging weights, event details, registration and contacts. Night-time arcade pixel-art style with a starfield, glowing 3D title and a scrolling ticker.">
+  <meta name="claude:search" content="Event website for Game Jam 2.0, a two-day student game development competition with an AI tools workshop. Visitors read the schedule laid out as a pixel-art level map with a deadline countdown, the rules and judging weights, event details, registration and contacts. Night-time arcade style with a moving 3D voxel landscape, glowing title, scrolling ticker and optional arcade sound effects.">
   <meta name="description" content="Game Jam 2.0 is a two-day game development competition with an AI tools workshop, run by the Institution Innovation Council at VIT-IST during Innovation Week 2027. Teams of 5 build a game on a surprise theme.">
   <meta name="theme-color" content="#A8DBFF">
   <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Tiny5&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Bungee&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script>
     (function () {
@@ -27,6 +27,8 @@
   </script>
   <script src="config.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="fx.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -55,6 +57,10 @@
         <button class="motion-toggle" type="button" id="motion-toggle">
           <span class="sprite" data-sprite="pause" data-motion-icon></span>
           <span class="motion-label" data-motion-label>Stop animation</span>
+        </button>
+        <button class="motion-toggle sound-toggle" type="button" id="sound-toggle" aria-pressed="false">
+          <svg class="sound-icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 6h3V5h1V4h1V3h2v10H7v-1H6v-1H5v-1H2z"/><path class="sound-waves" fill="currentColor" d="M11 6h1v4h-1zM13 4h1v8h-1z"/><path class="sound-x" fill="currentColor" d="M11 6h1v1h-1zM12 7h1v2h-1zM11 9h1v1h-1zM13 6h1v1h-1zM13 9h1v1h-1z"/></svg>
+          <span class="motion-label">Sound off</span>
         </button>
         <a class="btn btn--primary btn--small header-cta" href="#register" data-register-link>Register</a>
       </div>
