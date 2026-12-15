@@ -10,7 +10,10 @@ No build step: upload the folder to any static host.
 | `index.html` | All page content: home, schedule, workshop and guest, rules and judging, key details, register, results, contact |
 | `config.js` | **The only file organisers need to edit**: dates, venue, guest, prizes, fee, contacts, logos, registration link, theme, results |
 | `styles.css` | Look and layout |
-| `app.js` | Pixel art, live schedule ("You are here"), deadline countdown, day tabs, animation toggle |
+| `app.js` | Pixel art, live schedule ("You are here"), deadline countdown, day tabs |
+| `fx.js` | Three.js 3D world behind the page (camera flies as you scroll), robot guide, 3D scroll-in, card tilt, click sparks, sound effects |
+| `assets/models/robot.glb` | RobotExpressive by Tomás Laulhé (Quaternius), CC0 |
+| `assets/sfx/` | Arcade sound effects made with ElevenLabs |
 | `assets/` | Favicon; put the official logos and guest photo here |
 
 ## Filling in details
@@ -34,7 +37,7 @@ index.html?now=2027-02-16T12:30   (Day 2, 30 minutes before the deadline)
 
 ## Accessibility
 
-Phone-first layout with a bottom tab bar, large touch targets, visible keyboard focus, a skip link, keyboard-operable day tabs (arrow keys, Home and End), and a **Stop animation** button. Animation is also off by default for visitors whose device asks for reduced motion.
+Phone-first layout with a bottom tab bar, large touch targets, visible keyboard focus, a skip link, keyboard-operable day tabs (arrow keys, Home and End). Animation is off for visitors whose device asks for reduced motion, and sound is off until the visitor turns it on.
 
 ## Brief items still waiting on organisers
 

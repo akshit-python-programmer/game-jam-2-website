@@ -1,5 +1,7 @@
 /* Game Jam 2.0: visual effects and sound.
-   - Three.js voxel world behind the hero
+   - Three.js voxel world behind the whole page; the camera flies through it as you scroll,
+     with a CC0 robot guide (RobotExpressive by Tomas Laulhe) doing a move per section
+   - 3D scroll-in for content, cards that tilt toward the cursor
    - decrypting section titles, spotlight cards, pixel click sparks
    - arcade sounds (made with ElevenLabs), off until the visitor turns them on
    Everything here is extra: the page works fully without it. */
@@ -13,101 +15,181 @@
   }
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  /* ---------- Three.js voxel world ---------- */
-  function heroWorld() {
-    var hero = document.querySelector('.hero');
-    var sky = hero && hero.querySelector('.sky');
-    if (!sky || !window.THREE) return;
-
+  /* ---------- Three.js world: fills the page, flies with the scroll ---------- */
+  function world() {
+    if (!window.THREE) return;
     var canvas = document.createElement('canvas');
-    canvas.className = 'hero-3d';
+    canvas.className = 'world-3d';
     canvas.setAttribute('aria-hidden', 'true');
     var renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
     } catch (e) { return; }
     if (!renderer.getContext()) return;
-    sky.appendChild(canvas);
-    hero.classList.add('has-3d');
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    document.body.insertBefore(canvas, document.body.firstChild);
+    root.classList.add('has-world');
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.outputEncoding = THREE.sRGBEncoding;
 
     var scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x120A2A, 14, 46);
-    var camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
-    var camBase = new THREE.Vector3(0, 3.6, 12);
+    scene.background = new THREE.Color(0x120A2A);
+    scene.fog = new THREE.Fog(0x120A2A, 12, 44);
+    var camera = new THREE.PerspectiveCamera(55, 1, 0.1, 160);
 
-    scene.add(new THREE.AmbientLight(0x6A4FD0, 0.9));
-    var keyPink = new THREE.DirectionalLight(0xFF3D81, 1.1); keyPink.position.set(-8, 10, 6); scene.add(keyPink);
-    var keyCyan = new THREE.DirectionalLight(0x2EF2E0, 0.8); keyCyan.position.set(9, 6, -4); scene.add(keyCyan);
+    scene.add(new THREE.HemisphereLight(0xB9A6FF, 0x2A1B5C, 0.9));
+    var keyPink = new THREE.DirectionalLight(0xFF3D81, 1.2); keyPink.position.set(-8, 10, 6); scene.add(keyPink);
+    var keyCyan = new THREE.DirectionalLight(0x2EF2E0, 0.9); keyCyan.position.set(9, 6, -4); scene.add(keyCyan);
 
-    // terrain: a field of voxel columns that rolls toward the camera
-    var COLS = 44, ROWS = 34, DEPTH = ROWS;
-    var count = COLS * ROWS;
+    var narrow = false;
+
+    // stars far away
+    (function () {
+      var n = 700, p = new Float32Array(n * 3);
+      for (var i = 0; i < n; i++) {
+        p[i * 3] = (Math.random() - 0.5) * 260;
+        p[i * 3 + 1] = 18 + Math.random() * 70;
+        p[i * 3 + 2] = -Math.random() * 220 + 40;
+      }
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      var stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xF5F0FF, size: 0.35, fog: false }));
+      scene.add(stars);
+    })();
+
+    // terrain: voxel columns around the camera; heights come from world position
+    var COLS = 46, ROWS = 40;
     var terrain = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.9, 1, 0.9),
       new THREE.MeshLambertMaterial({ color: 0xffffff }),
-      count
+      COLS * ROWS
     );
     scene.add(terrain);
     var dummy = new THREE.Object3D();
     var cLow = new THREE.Color(0x2A1B5C), cMid = new THREE.Color(0xFF3D81), cTop = new THREE.Color(0xFFD23F);
     var tmp = new THREE.Color();
-
     function height(x, z, t) {
-      var road = Math.min(1, Math.max(0, (Math.abs(x) - 2.5) / 6));      // a low valley down the middle
+      var road = Math.min(1, Math.max(0, (Math.abs(x) - 2.5) / 6));
       var wave = Math.sin(x * 0.42 + t * 0.6) * Math.cos(z * 0.33 - t * 0.4);
       var ridge = Math.sin(z * 0.17 + x * 0.09) * 0.8 + 0.8;
       return 0.25 + road * (Math.max(0, wave) * 2.6 + ridge * 1.6);
     }
+    function mod(a, n) { return ((a % n) + n) % n; }
 
-    // floating glowing cubes
+    // floating wireframe cubes along the flight path
     var floaters = [];
-    var cubeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
-    [[-7.5, 6.5, -6, 0xFF3D81, 1.4], [8, 5.2, -9, 0x2EF2E0, 1.8], [3.5, 7.6, -16, 0xFFD23F, 1.1], [-12, 4.5, -18, 0x2EF2E0, 2.2]]
-      .forEach(function (f) {
-        var line = new THREE.LineSegments(cubeGeo, new THREE.LineBasicMaterial({ color: f[3] }));
-        var core = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshBasicMaterial({ color: f[3], transparent: true, opacity: 0.35 }));
-        var g = new THREE.Group(); g.add(line); g.add(core);
-        g.position.set(f[0], f[1], f[2]); g.scale.setScalar(f[4]);
-        g.userData.y = f[1]; g.userData.phase = Math.random() * 6;
-        scene.add(g); floaters.push(g);
-      });
+    var edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+    var colors = [0xFF3D81, 0x2EF2E0, 0xFFD23F];
+    for (var f = 0; f < 18; f++) {
+      var c = colors[f % 3];
+      var g = new THREE.Group();
+      g.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: c })));
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35 })));
+      var side = f % 2 ? 1 : -1;
+      g.position.set(side * (5 + Math.random() * 7), 4 + Math.random() * 6, 2 - f * 6.5);
+      g.scale.setScalar(1 + Math.random() * 1.4);
+      g.userData.y = g.position.y; g.userData.phase = Math.random() * 6;
+      scene.add(g); floaters.push(g);
+    }
 
-    // drifting pixel sparks
-    var N = 260, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-    var palette = [new THREE.Color(0xFFD23F), new THREE.Color(0x2EF2E0), new THREE.Color(0xFF3D81), new THREE.Color(0xF5F0FF)];
+    // rising sparks around the camera
+    var N = 320, sp = new Float32Array(N * 3), sc = new Float32Array(N * 3);
+    var pal = [new THREE.Color(0xFFD23F), new THREE.Color(0x2EF2E0), new THREE.Color(0xFF3D81), new THREE.Color(0xF5F0FF)];
     for (var i = 0; i < N; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 40;
-      pos[i * 3 + 1] = Math.random() * 14;
-      pos[i * 3 + 2] = -Math.random() * 36 + 6;
-      var p = palette[i % palette.length];
-      col[i * 3] = p.r; col[i * 3 + 1] = p.g; col[i * 3 + 2] = p.b;
+      sp[i * 3] = (Math.random() - 0.5) * 40; sp[i * 3 + 1] = Math.random() * 16; sp[i * 3 + 2] = -Math.random() * 40;
+      var pc = pal[i % 4]; sc[i * 3] = pc.r; sc[i * 3 + 1] = pc.g; sc[i * 3 + 2] = pc.b;
     }
     var sparkGeo = new THREE.BufferGeometry();
-    sparkGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    sparkGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+    sparkGeo.setAttribute('color', new THREE.BufferAttribute(sc, 3));
     var sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, opacity: 0.85 }));
     scene.add(sparks);
 
-    var pointer = { x: 0, y: 0 };
-    if (finePointer) {
-      hero.addEventListener('pointermove', function (e) {
-        var r = hero.getBoundingClientRect();
-        pointer.x = (e.clientX - r.left) / r.width - 0.5;
-        pointer.y = (e.clientY - r.top) / r.height - 0.5;
+    // the robot guide, on a floating platform (model: RobotExpressive, CC0, by Tomas Laulhe)
+    var guide = new THREE.Group();
+    var pad = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.2, 0.35, 6), new THREE.MeshLambertMaterial({ color: 0x2A1B5C }));
+    pad.position.y = -0.18;
+    var padRim = new THREE.LineSegments(new THREE.EdgesGeometry(pad.geometry), new THREE.LineBasicMaterial({ color: 0x2EF2E0 }));
+    padRim.position.copy(pad.position);
+    var glow = new THREE.Mesh(new THREE.CircleGeometry(1.9, 6), new THREE.MeshBasicMaterial({ color: 0x2EF2E0, transparent: true, opacity: 0.18 }));
+    glow.rotation.x = -Math.PI / 2; glow.position.y = -0.4;
+    guide.add(pad); guide.add(padRim); guide.add(glow);
+    scene.add(guide);
+
+    var mixer = null, actions = {}, current = null, robot = null;
+    var wantMove = 'Wave';
+    function playMove(name) {
+      wantMove = name;
+      if (!mixer || !actions[name] || current === actions[name]) return;
+      var next = actions[name];
+      next.reset().setEffectiveWeight(1).fadeIn(0.35).play();
+      if (current) current.fadeOut(0.35);
+      current = next;
+    }
+    if (THREE.GLTFLoader) {
+      new THREE.GLTFLoader().load('assets/models/robot.glb', function (gltf) {
+        robot = gltf.scene;
+        robot.scale.setScalar(0.55);
+        robot.traverse(function (o) { if (o.isMesh) o.frustumCulled = false; });
+        guide.add(robot);
+        mixer = new THREE.AnimationMixer(robot);
+        gltf.animations.forEach(function (clip) { actions[clip.name] = mixer.clipAction(clip); });
+        var w = wantMove; wantMove = null; playMove(w);
+        root.classList.add('has-robot');
+        if (!running) frame(clock);
       });
     }
 
-    function frame(t) {
-      var scroll = t * 1.6;
+    // which move the robot does in each part of the page
+    var moves = { top: 'Wave', schedule: 'Running', workshop: 'Yes', rules: 'ThumbsUp', details: 'Idle', register: 'Jump', results: 'Dance', contact: 'Wave' };
+    var sections = Array.prototype.slice.call(document.querySelectorAll('main > section[id]'));
+    function sectionMove() {
+      var mid = window.innerHeight * 0.45, pick = 'top';
+      sections.forEach(function (s) {
+        if (s.hidden) return;
+        var r = s.getBoundingClientRect();
+        if (r.top <= mid && r.bottom > mid) pick = s.id;
+      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) pick = 'contact';
+      playMove(moves[pick] || 'Dance');
+    }
+
+    var pointer = { x: 0, y: 0 };
+    if (finePointer) {
+      window.addEventListener('pointermove', function (e) {
+        pointer.x = e.clientX / window.innerWidth - 0.5;
+        pointer.y = e.clientY / window.innerHeight - 0.5;
+      }, { passive: true });
+    }
+
+    var progress = 0, smooth = 0;
+    function readScroll() {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    }
+    window.addEventListener('scroll', function () { readScroll(); sectionMove(); if (!running) frame(clock); }, { passive: true });
+
+    var TRAVEL = 90;
+    function frame(t, dt) {
+      smooth += (progress - smooth) * (running ? 0.08 : 1);
+      var p = smooth;
+      // camera flight: forward through the world, rising and banking as you scroll
+      var camZ = 12 - p * TRAVEL;
+      var camY = 3.6 + Math.sin(p * Math.PI) * 4.5 - pointer.y * 1.2;
+      var camX = Math.sin(p * Math.PI * 2) * 3 + pointer.x * 2.2;
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(camX * 0.4, camY - 1.6 - Math.sin(p * Math.PI) * 1.2, camZ - 24);
+      camera.rotateZ(Math.cos(p * Math.PI * 2) * 0.06);
+
+      var drift = t * 1.6;
+      var anchor = Math.floor(camZ + 6 - drift);
       var k = 0;
       for (var r = 0; r < ROWS; r++) {
-        var z = ((r - scroll) % DEPTH + DEPTH) % DEPTH;        // 0 near, DEPTH far
-        var worldZ = 8 - z;
+        var zi = anchor - mod(anchor - r, ROWS);
+        var z = zi + drift;
         for (var c = 0; c < COLS; c++, k++) {
-          var x = c - COLS / 2 + 0.5;
-          var h = height(x, worldZ + scroll, t);
-          dummy.position.set(x, h / 2 - 1.2, worldZ);
+          var x = c - COLS / 2 + 0.5 + Math.round(camX);
+          var h = height(x, zi, t);
+          dummy.position.set(x, h / 2 - 1.2, z);
           dummy.scale.set(1, h, 1);
           dummy.updateMatrix();
           terrain.setMatrixAt(k, dummy.matrix);
@@ -123,56 +205,111 @@
         g.rotation.x = t * 0.35 + i;
         g.rotation.y = t * 0.5 + i;
         g.position.y = g.userData.y + Math.sin(t * 1.2 + g.userData.phase) * 0.4;
+        if (g.position.z > camZ + 4) g.position.z -= 18 * 6.5;   // recycle cubes behind the camera
+        if (g.position.z < camZ - 18 * 6.5 + 4) g.position.z += 18 * 6.5;
       });
 
       var a = sparkGeo.attributes.position.array;
       for (var j = 0; j < N; j++) {
         a[j * 3 + 1] += 0.012;
-        if (a[j * 3 + 1] > 14) a[j * 3 + 1] = 0;
+        if (a[j * 3 + 1] > 16) a[j * 3 + 1] = 0;
+        if (a[j * 3 + 2] > camZ + 4) a[j * 3 + 2] -= 40;
+        if (a[j * 3 + 2] < camZ - 36) a[j * 3 + 2] += 40;
       }
       sparkGeo.attributes.position.needsUpdate = true;
 
-      camera.position.x += (camBase.x + pointer.x * 2.2 - camera.position.x) * 0.05;
-      camera.position.y += (camBase.y - pointer.y * 1.2 - camera.position.y) * 0.05;
-      camera.position.z = camBase.z;
-      camera.lookAt(0, 2, -12);
+      // robot rides along in front of the camera, on the right on wide screens
+      var side = narrow ? 3.4 : 4.6;
+      var ahead = narrow ? 11 : 8.5;
+      guide.position.set(camX + side, camY - (narrow ? 4.6 : 2.7) + Math.sin(t * 1.6) * 0.18, camZ - ahead);
+      guide.rotation.y = -0.45 + Math.sin(t * 0.5) * 0.12 + pointer.x * 0.6;
+      guide.scale.setScalar(narrow ? 0.8 : 1);
+      if (mixer && dt) mixer.update(dt);
+
       renderer.render(scene, camera);
     }
 
     function resize() {
-      var w = hero.clientWidth, h = hero.clientHeight;
-      if (!w || !h) return;
+      var w = window.innerWidth, h = window.innerHeight;
+      narrow = w < 860;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      // pull the camera back on narrow screens so the world still fills it
-      camBase.z = w < 600 ? 15 : 12;
+      camera.fov = narrow ? 68 : 55;
       camera.updateProjectionMatrix();
-      if (!running) frame(clock);
+      readScroll();
+      if (!running) frame(clock, 0);
     }
 
-    var running = false, visible = true, clock = 0, last = 0, raf = 0;
+    var running = false, clock = 0, last = 0, raf = 0;
     function loop(now) {
       if (!running) return;
       var dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now; clock += dt;
-      frame(clock);
+      frame(clock, dt);
       raf = requestAnimationFrame(loop);
     }
     function sync() {
-      var want = visible && motionOn();
+      var want = motionOn() && !document.hidden;
       if (want && !running) { running = true; last = 0; raf = requestAnimationFrame(loop); }
-      if (!want && running) { running = false; cancelAnimationFrame(raf); frame(clock); }
+      if (!want && running) { running = false; cancelAnimationFrame(raf); frame(clock, 0); }
+    }
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', sync);
+    onMotionChange(sync);
+    resize();
+    sectionMove();
+    frame(0, 0);
+    sync();
+  }
+
+  /* ---------- 3D scroll-in for content, 3D hero exit, card tilt ---------- */
+  function depth() {
+    if (!motionOn()) return;
+    root.classList.add('fx-depth');
+    var sel = '.section-head, .inventory .slot, .boss-banner, .day-tabs, .world-title, .guest-card, .topic, .rule, .scoreboard, .fact, .register-grid > *, .contact, .podium-item, .submit-how';
+    var items = Array.prototype.slice.call(document.querySelectorAll(sel));
+    items.forEach(function (el) {
+      var sibs = Array.prototype.indexOf.call(el.parentNode.children, el);
+      el.style.setProperty('--d', Math.min(sibs, 6) * 70 + 'ms');
+      el.classList.add('rv');
+    });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+    items.forEach(function (el) { io.observe(el); });
+
+    // hero copy tips back into the world as you scroll away
+    var hero = document.querySelector('.hero');
+    if (hero) {
+      var tick = false;
+      window.addEventListener('scroll', function () {
+        if (tick) return; tick = true;
+        requestAnimationFrame(function () {
+          tick = false;
+          var hp = Math.min(1, Math.max(0, window.scrollY / (hero.offsetHeight * 0.9)));
+          hero.style.setProperty('--hp', hp.toFixed(3));
+        });
+      }, { passive: true });
     }
 
-    var ro = new ResizeObserver(resize);
-    ro.observe(hero);
-    var io = new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; sync(); });
-    io.observe(hero);
-    onMotionChange(sync);
-    camera.position.copy(camBase);
-    resize();
-    frame(0);
-    sync();
+    // cards tilt toward the cursor
+    if (finePointer) {
+      var tiltSel = '.slot, .guest-card, .scoreboard, .register-box, .boss-banner';
+      document.addEventListener('pointermove', function (e) {
+        var card = e.target.closest && e.target.closest(tiltSel);
+        if (!card) return;
+        var r = card.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.setProperty('--ry', (x * 10).toFixed(2) + 'deg');
+        card.style.setProperty('--rx', (-y * 10).toFixed(2) + 'deg');
+      }, { passive: true });
+      document.addEventListener('pointerout', function (e) {
+        var card = e.target.closest && e.target.closest(tiltSel);
+        if (card && !card.contains(e.relatedTarget)) { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); }
+      });
+    }
   }
 
   /* ---------- Decrypting section titles ---------- */
@@ -311,7 +448,8 @@
   }
 
   function start() {
-    try { heroWorld(); } catch (e) { /* the CSS scene stays as the fallback */ }
+    try { world(); } catch (e) { /* the CSS scene stays as the fallback */ }
+    depth();
     decryptTitles();
     spotlights();
     clickSparks();

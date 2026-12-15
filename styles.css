@@ -1010,13 +1010,58 @@ html[data-motion="off"] *::after {
 }
 
 /* ---------- Effects (fx.js) ---------- */
-.hero-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero.has-3d .floor, .hero.has-3d .hills { display: none; }
-.hero.has-3d .hero-copy {
-  /* keep the copy readable over the moving world */
-  text-shadow: 0 2px 12px rgba(6, 3, 15, 0.85);
+/* the 3D world sits behind the whole page; sections become tinted glass over it */
+.world-3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; pointer-events: none; }
+.has-world body { background: transparent; }
+.has-world .site-header, .has-world main, .has-world .site-footer, .has-world .ticker { position: relative; z-index: 1; }
+.has-world .site-header { position: sticky; z-index: 50; }
+.has-world .hero { background: transparent; }
+.has-world .hero::before {
+  /* a soft shade behind the hero copy so it reads over the world */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(18, 10, 42, 0.15) 0%, rgba(18, 10, 42, 0.7) 55%, rgba(18, 10, 42, 0.55) 100%);
 }
-.hero.has-3d .hero-title { text-shadow: 0.035em 0.035em 0 var(--pink), 0.07em 0.07em 0 var(--pink-deep), 0.105em 0.105em 0 var(--edge), 0 0 0.5em rgba(255, 61, 129, 0.45); }
+@media (min-width: 860px) {
+  .has-world .hero::before { background: linear-gradient(90deg, rgba(18, 10, 42, 0.78) 0%, rgba(18, 10, 42, 0.45) 50%, transparent 75%); }
+}
+.has-world .hero .floor, .has-world .hero .hills, .has-world .hero .stars { display: none; }
+.has-world.has-robot .hero-art { visibility: hidden; }
+.has-world .overworld { background-color: rgba(18, 10, 42, 0.62); }
+.has-world .section { background: rgba(18, 10, 42, 0.74); }
+.has-world .section--tint { background: rgba(28, 17, 64, 0.8); }
+.has-world .section--butter { background: var(--yellow); }
+.has-world .hero-copy { text-shadow: 0 2px 14px rgba(6, 3, 15, 0.9); }
+.has-world .hero-title { text-shadow: 0.035em 0.035em 0 var(--pink), 0.07em 0.07em 0 var(--pink-deep), 0.105em 0.105em 0 var(--edge), 0 0 0.5em rgba(255, 61, 129, 0.45); }
+.has-world .section-head p, .has-world .rule p, .has-world .topics h3, .has-world .rulebook h3 { text-shadow: 0 1px 8px rgba(6, 3, 15, 0.9); }
+
+/* 3D scroll-in */
+main { overflow-x: clip; }
+.fx-depth .rv {
+  opacity: 0;
+  transform: perspective(1000px) rotateX(24deg) translateY(56px) scale(0.94);
+  transform-origin: 50% 100%;
+  transition: opacity 650ms ease-out var(--d, 0ms), transform 900ms cubic-bezier(.2, .8, .2, 1) var(--d, 0ms);
+}
+.fx-depth .rv.in { opacity: 1; transform: none; }
+.fx-depth .section-head.rv { transform: perspective(900px) rotateY(-18deg) translateX(-40px); transform-origin: 0 50%; }
+.fx-depth .section-head.rv.in { transform: none; }
+
+/* hero copy tips back into the world as you scroll away */
+.fx-depth .hero-copy {
+  transform: perspective(900px) translateZ(calc(var(--hp, 0) * -260px)) rotateX(calc(var(--hp, 0) * 22deg));
+  transform-origin: 50% 100%;
+  opacity: calc(1 - var(--hp, 0) * 0.85);
+}
+
+/* cards tilt toward the cursor */
+.fx-depth .rv.in.slot, .fx-depth .rv.in.guest-card, .fx-depth .rv.in.scoreboard, .fx-depth .boss-banner.rv.in, .fx-depth .register-box {
+  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: opacity 650ms ease-out var(--d, 0ms), transform 160ms ease-out;
+}
 
 .stop-card, .slot, .topic, .fact, .guest-card, .scoreboard, .register-box, .contact, .podium-item, .signpost { position: relative; }
 .stop-card::after, .slot::after, .topic::after, .fact::after, .guest-card::after, .scoreboard::after,
