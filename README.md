@@ -12,6 +12,7 @@ No build step: upload the folder to any static host.
 | `styles.css` | Look and layout |
 | `app.js` | Pixel art, live schedule ("You are here"), deadline countdown, day tabs |
 | `fx.js` | Three.js 3D world behind the page (camera flies as you scroll), robot guide, 3D scroll-in, card tilt, click sparks, sound effects |
+| `wm.js` | Components after Watermelon UI: sliding day-tab pill, header nav pill, command search (Ctrl/Cmd+K or /), register checklist |
 | `assets/models/robot.glb` | RobotExpressive by Tomás Laulhé (Quaternius), CC0 |
 | `assets/models/arcade/` | Kenney Mini Arcade models (kenney.nl), CC0 |
 | `assets/models/*-glb.js` | The same models packed as .js, for hosts that don't serve .glb |
