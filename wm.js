@@ -1,4 +1,4 @@
-/* Lowkey a Game: interface components after Watermelon UI (ui.watermelon.sh),
+/* Prompt.jam(): interface components after Watermelon UI (ui.watermelon.sh),
    rebuilt in plain JavaScript for this page:
    - Fluid Tabs: a sliding pill under the selected day tab
    - Tooltip Navbar: a pill that glides between header links on hover

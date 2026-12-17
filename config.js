@@ -1,5 +1,5 @@
 /*
-  Lowkey a Game: site settings
+  Prompt.jam(): site settings
   ===========================
   Everything the organisers still need to confirm lives in this one file.
   Leave a value as "" (or an empty list) and the site shows "To be announced".

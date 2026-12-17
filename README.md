@@ -1,6 +1,6 @@
-# Lowkey a Game website
+# Prompt.jam() website
 
-Static site for Lowkey a Game (Institution Innovation Council, VIT-IST, Innovation Week 2027).
+Static site for Prompt.jam() (Institution Innovation Council, VIT-IST, Innovation Week 2027).
 No build step: upload the folder to any static host.
 
 ## Files

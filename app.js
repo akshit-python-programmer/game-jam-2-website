@@ -1,4 +1,4 @@
-/* Lowkey a Game: sprites, settings, live schedule, tabs, motion toggle */
+/* Prompt.jam(): sprites, settings, live schedule, tabs, motion toggle */
 (function () {
   'use strict';
 

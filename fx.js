@@ -1,4 +1,4 @@
-/* Lowkey a Game: visual effects and sound.
+/* Prompt.jam(): visual effects and sound.
    - Three.js voxel world behind the whole page; the camera flies through it as you scroll,
      with a CC0 robot guide (RobotExpressive by Tomas Laulhe) doing a move per section
      and CC0 arcade machines from Kenney's Mini Arcade kit floating along the way
