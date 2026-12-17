@@ -1,4 +1,4 @@
-/* Game Jam 2.0: sprites, settings, live schedule, tabs, motion toggle */
+/* Lowkey a Game: sprites, settings, live schedule, tabs, motion toggle */
 (function () {
   'use strict';
 

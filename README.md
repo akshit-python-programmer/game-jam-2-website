@@ -1,6 +1,6 @@
-# Game Jam 2.0 website
+# Lowkey a Game website
 
-Static site for Game Jam 2.0 (Institution Innovation Council, VIT-IST, Innovation Week 2027).
+Static site for Lowkey a Game (Institution Innovation Council, VIT-IST, Innovation Week 2027).
 No build step: upload the folder to any static host.
 
 ## Files

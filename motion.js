@@ -1,5 +1,5 @@
-/* Game Jam 2.0: motion made with Anime.js (animejs.com, MIT), vendor/anime.umd.min.js
-   - Title intro: the "GAME JAM 2.0" letters drop in on a spring; hover or tap the title to make them hop
+/* Lowkey a Game: motion made with Anime.js (animejs.com, MIT), vendor/anime.umd.min.js
+   - Title intro: the "LOWKEY A GAME" letters drop in on a spring; hover or tap the title to make them hop
    - Score bars: the judging bars fill in a staggered sweep when they scroll into view
    - Checklist: pixel confetti when a team ticks off everything it needs to register
    Everything stays still when the visitor's device asks for reduced motion. */
