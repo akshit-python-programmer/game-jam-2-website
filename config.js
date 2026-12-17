@@ -1,5 +1,5 @@
 /*
-  Game Jam 2.0: site settings
+  Prompt.jam(): site settings
   ===========================
   Everything the organisers still need to confirm lives in this one file.
   Leave a value as "" (or an empty list) and the site shows "To be announced".
@@ -40,7 +40,7 @@ window.JAM_CONFIG = {
   },
 
   // e.g. [{ place: "Winner", reward: "₹10,000" }, { place: "Runner-up", reward: "₹5,000" }]
-  prizes: [],
+  prizes: [{ place: "Total prize pool", reward: "₹30,000" }],
 
   // e.g. [{ name: "Full Name", role: "Coordinator", phone: "+91 98765 43210", email: "name@example.com" }]
   contacts: [],
